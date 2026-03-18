@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Dashboard Mandacaru</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+  font-family: Arial;
+  text-align: center;
+}
+
+.container {
+  display: flex;
+  justify-content: space-around;
+  flex-wrap: wrap;
+}
+
+#map {
+  height: 500px;
+  width: 55%;
+}
+
+#grafico {
+  width: 40%;
+}
+</style>
+</head>
+
+<body>
+
+<h2>📊 Olimpíada Mandacaru 2026</h2>
+
+<div class="container">
+  <div id="map"></div>
+  <canvas id="grafico"></canvas>
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<script>
+// MAPA
+var map = L.map('map').setView([-14.2, -51.9], 4);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+// DADOS
+var inscritos = {
+  "AC": 5,"AL": 12109,"AM": 1116,"AP": 750,"BA": 1325,
+  "CE": 50926,"DF": 597,"ES": 750,"GO": 1265,"MA": 20669,
+  "MG": 3582,"MS": 968,"MT": 490,"PA": 2648,"PB": 7684,
+  "PE": 20515,"PI": 17038,"PR": 18,"RJ": 10544,"RN": 4086,
+  "RO": 1,"RR": 0,"RS": 385,"SC": 838,"SE": 7931,
+  "SP": 8649,"TO": 1232
+};
+
+// SIGLAS
+var estadosSigla = {
+"Acre":"AC","Alagoas":"AL","Amazonas":"AM","Amapá":"AP","Bahia":"BA",
+"Ceará":"CE","Distrito Federal":"DF","Espírito Santo":"ES","Goiás":"GO",
+"Maranhão":"MA","Minas Gerais":"MG","Mato Grosso do Sul":"MS",
+"Mato Grosso":"MT","Pará":"PA","Paraíba":"PB","Pernambuco":"PE",
+"Piauí":"PI","Paraná":"PR","Rio de Janeiro":"RJ",
+"Rio Grande do Norte":"RN","Rondônia":"RO","Roraima":"RR",
+"Rio Grande do Sul":"RS","Santa Catarina":"SC","Sergipe":"SE",
+"São Paulo":"SP","Tocantins":"TO"
+};
+
+// CORES
+function getColor(d){
+  return d>20000?'#08306B':
+         d>10000?'#08519C':
+         d>5000?'#2171B5':
+         d>2000?'#41AB5D':
+         d>1000?'#FEC44F':
+                 '#E34A33';
+}
+
+// MAPA
+function style(feature){
+  var sigla = estadosSigla[feature.properties.name];
+  var valor = inscritos[sigla] || 0;
+
+  return {
+    fillColor: getColor(valor),
+    weight:1,
+    color:'#fff',
+    fillOpacity:0.8
+  };
+}
+
+function onEachFeature(feature, layer){
+  var nome = feature.properties.name;
+  var sigla = estadosSigla[nome];
+  var valor = inscritos[sigla] || 0;
+
+  layer.bindPopup(nome + "<br>Inscritos: " + valor);
+}
+
+fetch('https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/brazil-states.geojson')
+.then(r=>r.json())
+.then(data=>{
+  L.geoJson(data,{
+    style:style,
+    onEachFeature:onEachFeature
+  }).addTo(map);
+});
+
+
+// 📊 GRÁFICO (TOP 10)
+var ranking = Object.entries(inscritos)
+  .sort((a,b)=>b[1]-a[1])
+  .slice(0,10);
+
+var estados = ranking.map(e=>e[0]);
+var valores = ranking.map(e=>e[1]);
+
+new Chart(document.getElementById("grafico"), {
+  type: 'bar',
+  data: {
+    labels: estados,
+    datasets: [{
+      label: 'Inscritos',
+      data: valores
+    }]
+  },
+  options: {
+    responsive: true,
+    plugins: {
+      legend: { display: false }
+    }
+  }
+});
+</script>
+
+</body>
+</html>
